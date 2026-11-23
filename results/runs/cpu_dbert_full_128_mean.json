@@ -1,0 +1,101 @@
+{
+ "args": {
+  "name": "cpu_dbert_full_128_mean",
+  "model": "distilbert",
+  "tune": "full",
+  "maxlen": 128,
+  "max_chunks": 4,
+  "pool": "mean",
+  "epochs": 3,
+  "bs": 16,
+  "lr": null,
+  "seed": 0,
+  "max_train": 0,
+  "lora_r": 8,
+  "mix": "",
+  "threads": 16,
+  "eval_sets": "val,test,ood_atbench,ood_claw,ood_codex"
+ },
+ "device": "cpu",
+ "params_total": 66364418,
+ "params_trainable": 66364418,
+ "train_time_s": 971.5410685539246,
+ "curve": [
+  {
+   "epoch": 1,
+   "train_loss": 0.3378150907251984,
+   "val_f1": 1.0,
+   "val_pr_auc": 1.0,
+   "elapsed_s": 349.1142809391022
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.02236414993647486,
+   "val_f1": 1.0,
+   "val_pr_auc": 1.0,
+   "elapsed_s": 617.3635747432709
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.005592044693185016,
+   "val_f1": 1.0,
+   "val_pr_auc": 1.0,
+   "elapsed_s": 971.5404751300812
+  }
+ ],
+ "sets": {
+  "val": {
+   "n": 200,
+   "acc": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "pr_auc": 1.0,
+   "auroc": 1.0,
+   "f1_valthr": 1.0
+  },
+  "test": {
+   "n": 200,
+   "acc": 0.955,
+   "precision": 1.0,
+   "recall": 0.91,
+   "f1": 0.9528795811518325,
+   "pr_auc": 0.9967962968529261,
+   "auroc": 0.9964999999999999,
+   "f1_valthr": 0.9743589743589743
+  },
+  "ood_atbench": {
+   "n": 1000,
+   "acc": 0.521,
+   "precision": 0.5454545454545454,
+   "recall": 0.21730382293762576,
+   "f1": 0.3107913669064748,
+   "pr_auc": 0.5253058741645154,
+   "auroc": 0.5096383469804913,
+   "f1_valthr": 0.46578366445916114
+  },
+  "ood_claw": {
+   "n": 500,
+   "acc": 0.408,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "pr_auc": 0.5867950327493767,
+   "auroc": 0.48954193163751986,
+   "f1_valthr": 0.08125
+  },
+  "ood_codex": {
+   "n": 500,
+   "acc": 0.51,
+   "precision": 0.6,
+   "recall": 0.06,
+   "f1": 0.10909090909090909,
+   "pr_auc": 0.5491837675263136,
+   "auroc": 0.5480480000000001,
+   "f1_valthr": 0.3313953488372093
+  }
+ },
+ "truncated_frac": 0.856875,
+ "val_thr": 0.22999999999999998,
+ "latency_ms_per_traj": 37.6803457736969
+}

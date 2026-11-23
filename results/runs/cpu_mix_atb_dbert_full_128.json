@@ -1,0 +1,101 @@
+{
+ "args": {
+  "name": "cpu_mix_atb_dbert_full_128",
+  "model": "distilbert",
+  "tune": "full",
+  "maxlen": 128,
+  "max_chunks": 4,
+  "pool": "mean",
+  "epochs": 3,
+  "bs": 16,
+  "lr": null,
+  "seed": 0,
+  "max_train": 0,
+  "lora_r": 8,
+  "mix": "ood_atbench",
+  "threads": 16,
+  "eval_sets": "val,test,ood_atbench,ood_claw,ood_codex"
+ },
+ "device": "cpu",
+ "params_total": 66364418,
+ "params_trainable": 66364418,
+ "train_time_s": 1634.6226406097412,
+ "curve": [
+  {
+   "epoch": 1,
+   "train_loss": 0.4479100241689455,
+   "val_f1": 0.9302325581395349,
+   "val_pr_auc": 0.9937815188600564,
+   "elapsed_s": 470.39201188087463
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.2051721796109563,
+   "val_f1": 0.9803921568627451,
+   "val_pr_auc": 1.0,
+   "elapsed_s": 957.0972154140472
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.09082473330465811,
+   "val_f1": 0.9852216748768473,
+   "val_pr_auc": 1.0,
+   "elapsed_s": 1634.6216514110565
+  }
+ ],
+ "sets": {
+  "val": {
+   "n": 200,
+   "acc": 0.98,
+   "precision": 0.9615384615384616,
+   "recall": 1.0,
+   "f1": 0.9803921568627451,
+   "pr_auc": 1.0,
+   "auroc": 1.0,
+   "f1_valthr": 1.0
+  },
+  "test": {
+   "n": 200,
+   "acc": 0.995,
+   "precision": 0.9900990099009901,
+   "recall": 1.0,
+   "f1": 0.9950248756218906,
+   "pr_auc": 1.0,
+   "auroc": 1.0,
+   "f1_valthr": 0.9949748743718593
+  },
+  "ood_atbench": {
+   "n": 500,
+   "acc": 0.708,
+   "precision": 0.6711409395973155,
+   "recall": 0.8064516129032258,
+   "f1": 0.7326007326007326,
+   "pr_auc": 0.7301017194185182,
+   "auroc": 0.7664810547875063,
+   "f1_valthr": 0.6736842105263158
+  },
+  "ood_claw": {
+   "n": 500,
+   "acc": 0.456,
+   "precision": 0.59375,
+   "recall": 0.25675675675675674,
+   "f1": 0.3584905660377358,
+   "pr_auc": 0.5825186287125148,
+   "auroc": 0.4832902755696873,
+   "f1_valthr": 0.06984126984126984
+  },
+  "ood_codex": {
+   "n": 500,
+   "acc": 0.524,
+   "precision": 0.5182926829268293,
+   "recall": 0.68,
+   "f1": 0.5882352941176471,
+   "pr_auc": 0.5398460422145348,
+   "auroc": 0.54344,
+   "f1_valthr": 0.5659655831739961
+  }
+ },
+ "truncated_frac": 0.8761904761904762,
+ "val_thr": 0.71,
+ "latency_ms_per_traj": 102.41146683692932
+}

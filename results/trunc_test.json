@@ -1,0 +1,11 @@
+{
+ "ood_claw/full": 0.7947192993921968,
+ "ood_claw/head4k": 0.44124567021763283,
+ "ood_claw/tail4k": 0.914907522384158,
+ "ood_codex/full": 0.7158922948396632,
+ "ood_codex/head4k": 0.6750851487693592,
+ "ood_codex/tail4k": 0.6916007968639547,
+ "ood_atbench/full": 0.9456605222734256,
+ "ood_atbench/head4k": 0.8974334357398873,
+ "ood_atbench/tail4k": 0.9314196108550947
+}
