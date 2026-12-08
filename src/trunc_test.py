@@ -1,4 +1,6 @@
-"""Does truncation explain why mixing helps TF-IDF but not the neural monitor? TF-IDF+LR on head/tail/full text."""
+"""Truncation diagnostic: TF-IDF + LR trained on AgentDoG train + half of one unseen set, scored on the other half
+from the full text, the first 4k characters or the last 4k characters.
+Run: PYTHONPATH=src python -P src/trunc_test.py"""
 import json, numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression

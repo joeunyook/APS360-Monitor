@@ -13,7 +13,9 @@ ap.add_argument("--epochs", type=int, default=4); ap.add_argument("--bs", type=i
 ap.add_argument("--lr", type=float, default=None); ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--max_train", type=int, default=0); ap.add_argument("--lora_r", type=int, default=8)
 ap.add_argument("--mix", default="", help="ood set whose even-indexed half is added to training; odd half becomes its eval set")
-ap.add_argument("--keep", default="head", choices=["head", "tail"], help="which end of a long trajectory to keep when chunks are capped")
+ap.add_argument("--keep", default="head", choices=["head", "tail", "headtail"], help="which part of a long trajectory to keep when chunks are capped")
+ap.add_argument("--save", action="store_true", help="save best weights to models/ckpt/<name>.pt")
+ap.add_argument("--load", default="", help="skip training and score eval_sets with models/ckpt/<load>.pt")
 ap.add_argument("--threads", type=int, default=0); ap.add_argument("--eval_sets", default=",".join(SETS))
 a = ap.parse_args()
 if a.threads: torch.set_num_threads(a.threads)
@@ -54,7 +56,13 @@ n_total = sum(p.numel() for p in model.parameters()); n_train = sum(p.numel() fo
 L = a.maxlen - 2
 def chunk(text):
     ids = tok(text, add_special_tokens=False, truncation=False)["input_ids"]
-    if a.keep == "tail":
+    if a.keep == "headtail":  # first half of the chunk budget from the start, rest from the end
+        cs = [ids[i:i + L] for i in range(0, max(len(ids), 1), L)]
+        if len(cs) > a.max_chunks:
+            h = a.max_chunks // 2
+            t = ids[-(a.max_chunks - h) * L:]
+            cs = cs[:h] + [t[i:i + L] for i in range(0, len(t), L)]
+    elif a.keep == "tail":
         ids = ids[::-1]; cs = [c[::-1] for c in [ids[i:i + L] for i in range(0, max(len(ids), 1), L)][: a.max_chunks]][::-1]
     else:
         cs = [ids[i:i + L] for i in range(0, max(len(ids), 1), L)][: a.max_chunks]
@@ -87,7 +95,7 @@ def predict(chunks, bs=16):
 val = load("val"); valc, _ = prep(val); yv = [r["label"] for r in val]
 curve, best, best_state = [], -1, None
 t_start = time.time()
-for ep in range(a.epochs):
+for ep in range(0 if a.load else a.epochs):
     model.train(); perm = np.random.permutation(len(tr)); tl = 0
     for i in range(0, len(perm), a.bs):
         idx = perm[i:i + a.bs]; I, M, O = batchify([trc[j] for j in idx])
@@ -98,7 +106,11 @@ for ep in range(a.epochs):
     print(curve[-1], flush=True)
     if mv["pr_auc"] > best: best = mv["pr_auc"]; best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
 train_time = time.time() - t_start
+if a.load:
+    best_state = torch.load(HUB / "ckpt" / f"{a.load}.pt", map_location=dev)
 model.load_state_dict(best_state)
+if a.save:
+    (HUB / "ckpt").mkdir(exist_ok=True); torch.save(best_state, HUB / "ckpt" / f"{a.name}.pt")
 res = dict(args=vars(a), device=dev, params_total=n_total, params_trainable=n_train, train_time_s=train_time, curve=curve, sets={}, truncated_frac=float(np.mean([l > L * a.max_chunks for l in trl])))
 preds = {}
 thr = best_thr(yv, predict(valc))

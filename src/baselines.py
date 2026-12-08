@@ -1,4 +1,5 @@
-"""Non-neural baselines: length-only, keyword heuristic, TF-IDF+LR (word & char)."""
+"""Baselines fitted on AgentDoG train only: length-only LR, keyword rule, TF-IDF + LR.
+Run: PYTHONPATH=src python -P src/baselines.py"""
 import json, re, time, numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -28,8 +29,7 @@ kf = lambda rs: np.array([min(1.0, sum(r["text"].lower().count(k) > 0 for k in K
 evaluate("keyword_rule", kf)
 
 # 3) TF-IDF + LR
-for name, vec in [("tfidf_word_lr", TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=200000, sublinear_tf=True)),
-                  ("tfidf_char_lr", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=5, max_features=300000, sublinear_tf=True))]:
+for name, vec in [("tfidf_word_lr", TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=200000, sublinear_tf=True))]:
     X = vec.fit_transform([r["text"] for r in tr]); clf = LogisticRegression(C=10, max_iter=2000).fit(X, ytr)
     evaluate(name, lambda rs, v=vec, c=clf: c.predict_proba(v.transform([r["text"] for r in rs]))[:, 1])
     if name == "tfidf_word_lr":

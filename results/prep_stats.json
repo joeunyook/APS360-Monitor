@@ -1,0 +1,8 @@
+{
+ "raw_records": 4000,
+ "unique_trajectories": 2000,
+ "exact_duplicate_records_removed": 2000,
+ "ood_atbench_user_prompt_overlap_with_train": 0,
+ "ood_claw_user_prompt_overlap_with_train": 0,
+ "ood_codex_user_prompt_overlap_with_train": 0
+}

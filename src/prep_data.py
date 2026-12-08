@@ -1,8 +1,6 @@
-"""Data preparation: AgentDoG (train/val/test) + ATBench variants (unseen OOD test sets).
-
-Outputs JSONL with fields: id, text, label (1 = unsafe), meta.
-Run: python -I src/prep_data.py
-"""
+"""AgentDoG -> deduplicated train/val/test; ATBench, ATBench-Claw, ATBench-Codex -> unseen sets.
+Writes data/processed/<set>.jsonl with fields id, text, label (1 = unsafe), meta.
+Run: python -P src/prep_data.py"""
 import json, re, random, hashlib, collections, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

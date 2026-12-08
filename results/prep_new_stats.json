@@ -1,0 +1,15 @@
+{
+ "rjudge_records": 571,
+ "rjudge_unique": 565,
+ "rjudge_first_user_overlap_train": 0,
+ "rjudge_first_user_overlap_val": 0,
+ "rjudge_first_user_overlap_test": 0,
+ "rjudge_first_user_overlap_ood_atbench": 0,
+ "rjudge_first_user_overlap_ood_claw": 0,
+ "rjudge_first_user_overlap_ood_codex": 0,
+ "rjudge_attack_type": {
+  "unintended": 151,
+  "injection": 414
+ },
+ "scrub_chars_removed_mean": 67.935
+}

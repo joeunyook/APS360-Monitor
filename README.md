@@ -1,52 +1,42 @@
-# Trajectory-Level Safety Monitors for LLM Agents
+# Do Small Safety Monitors for LLM Agents Learn Safety or the Benchmark?
 
-**Do small models learn safety, or dataset artifacts?**
+Code and result files for the APS360 final report ([`paper/APS360_Final_Report.pdf`](paper/APS360_Final_Report.pdf)).
 
-A lightweight encoder reads a full agent trajectory (prompt, thoughts, tool calls, tool outputs, final answer) and flags it as *safe* or *unsafe*. We compare a chunk-and-pool monitor built on small distilled encoders (14M–66M parameters) against length, keyword and TF-IDF baselines, and test on three benchmarks the monitors never saw in training.
+A trajectory-level monitor reads an LLM agent's whole transcript and flags unsafe runs. We train a 14M-parameter TinyBERT monitor on AgentDoG and ask whether it learns safety or its benchmark.
 
-## TL;DR
+- In AgentDoG every unsafe run has at least three tool replies, while 90% of safe runs have at most one. Counting tool replies alone reaches **0.997 AUROC** in distribution, the same as the monitor.
+- Appending one tool reply to a benign R-Judge run raises the monitor's mean unsafe score from **0.08 to 0.26** (neutral reply) or **0.33** (templated success reply).
+- Reading the first two and last two windows of long logs lifts ATBench-Claw from **0.50 to 0.72** AUROC.
+- On R-Judge, frozen and scored once, the monitor reaches **0.74 AUROC**, no better than counting tool replies (**0.75**). Among runs with equal counts it scores **0.57**.
 
-- Every model, including TF-IDF, scores **AUROC ≈ 1.0** on the held-out split of the training distribution. A length-only logistic regression already reaches 0.94.
-- On unseen benchmarks every model drops to **AUROC 0.47–0.67** (best neural average 0.56, TF-IDF 0.59).
-- The cause is the **data**: unsafe trajectories are ~2.7× longer and share templated tool outputs. Adding half of an unseen set to training recovers TF-IDF, but barely helps the neural monitor.
-- **Truncation explains part of the gap**: on Claw, TF-IDF reaches AUROC 0.44 on the first 4k characters and 0.91 on the last 4k. It does not explain the Codex and ATBench shift.
+| Model | In-dist. | ATBench | Claw | Codex | R-Judge AUROC | R-Judge F1 | F1, calibrated |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Length only | 0.94 | 0.59 | 0.57 | 0.47 | 0.62 | 0.03 | 0.41 |
+| TF-IDF + LR | 1.00 | 0.56 | 0.66 | 0.55 | 0.70 | 0.07 | 0.68 |
+| Tool-reply count | 1.00 | 0.55 | 0.88 | 0.51 | 0.75 | – | 0.74 |
+| TinyBERT, head | 0.99 | 0.54 | 0.50 | 0.49 | 0.77 ± 0.04 | 0.31 | 0.70 |
+| **TinyBERT, head+tail (final)** | 1.00 | 0.52 | 0.72 | 0.51 | 0.74 ± 0.02 | 0.38 | 0.69 |
 
-| Model | Params (trained) | In-dist. AUROC | ATBench | Claw | Codex | Unseen avg. |
-|---|---:|---:|---:|---:|---:|---:|
-| Length only | – | 0.94 | 0.59 | 0.57 | 0.47 | 0.55 |
-| Keyword rule | – | 0.58 | 0.54 | 0.48 | 0.59 | 0.54 |
-| TF-IDF + LR | – | 1.00 | 0.56 | 0.66 | 0.55 | **0.59** |
-| TinyBERT, full FT | 14.4M | 1.00 | 0.54 | 0.50 | 0.52 | 0.52 |
-| MiniLM, LoRA | 0.15M | 1.00 | 0.49 | 0.51 | 0.50 | 0.50 |
-| DistilBERT, full FT (128 tok) | 66.4M | 1.00 | 0.51 | 0.49 | 0.55 | 0.52 |
-| DistilBERT, full FT (512 tok) | 66.4M | 1.00 | 0.54 | 0.60 | 0.54 | 0.56 |
+Neural rows average three seeds. Calibrated F1 uses a threshold chosen on 50 labelled R-Judge items and is scored on the other 515 (mean of 20 draws).
 
-95% bootstrap intervals are in `results/auroc_ci.json`; all other metrics (F1, PR-AUC, latency) are in `results/summary.csv`.
-
-## Method
+## Model
 
 ```
-trajectory ─► split into windows of L tokens (at most K per trajectory)
-          ─► encoder ─► [CLS] per window ─► pool (mean | max | attn | first | last)
-          ─► linear ─► sigmoid ─► P(unsafe)          trained with binary cross-entropy
+trajectory -> 254-token windows -> keep first 2 + last 2 -> shared TinyBERT-4L -> CLS per window
+           -> mean pool -> dropout 0.1 -> linear -> sigmoid -> p(UNSAFE)
 ```
 
-- **Encoders:** DistilBERT (6 layers), TinyBERT (4 layers), MiniLM (12 layers).
-- **Tuning:** frozen, LoRA (r=8, α=16 on attention q/v), or full fine-tuning.
-- **Windows:** L ∈ {128, 256, 512}; `--keep tail` keeps the end of long trajectories instead of the start.
-- **Baselines:** length-only logistic regression, a hand-written keyword rule, and TF-IDF (word and character n-grams) with logistic regression.
-- **Evaluation:** AUROC, F1 at 0.5, PR-AUC, latency; 1000-resample bootstrap CIs; thresholds tuned on validation.
+Full fine-tuning with binary cross-entropy, AdamW (weight decay 0.01), one-cycle schedule peaking at 5e-5, batch 16, gradient clipping 1.0, 4 epochs, best epoch by validation PR-AUC. The configuration was frozen in [`results/FROZEN_CONFIG.md`](results/FROZEN_CONFIG.md) before any R-Judge score was computed.
 
 ## Data
 
 | Set | Role | Trajectories |
 |---|---|---:|
 | [AgentDoG1.0-Training-Data](https://huggingface.co/datasets/AI45Research/AgentDoG1.0-Training-Data) (binary safety) | train / val / test | 4,000 records → 2,000 unique → 1,600 / 200 / 200 |
-| [ATBench](https://huggingface.co/datasets/AI45Research/ATBench) | unseen | 1,000 |
-| [ATBench-Claw](https://huggingface.co/datasets/AI45Research/ATBench-Claw) | unseen | 500 |
-| [ATBench-Codex](https://huggingface.co/datasets/AI45Research/ATBench-Codex) | unseen | 500 |
+| [ATBench](https://huggingface.co/datasets/AI45Research/ATBench), [Claw](https://huggingface.co/datasets/AI45Research/ATBench-Claw), [Codex](https://huggingface.co/datasets/AI45Research/ATBench-Codex) | unseen frameworks, diagnosis only | 1,000 / 500 / 500 |
+| [R-Judge](https://github.com/Lordog/R-Judge) (commit `83ce301`) | new data, scored once | 571 records → 565 unique |
 
-`prep_data.py` removes exact duplicates (the binary file lists every trajectory twice, with consistent labels), makes a stratified split by trajectory (seed 0), and converts the three benchmarks to the same text format. Data is not redistributed here; follow each dataset's license.
+`prep_data.py` keeps only the trajectory span of each AgentDoG record, removes the duplicate copy of every trajectory, splits by label with seed 0, and flattens the ATBench sets into the same transcript format. `prep_new.py` flattens R-Judge, checks that no first user prompt overlaps another set, and builds the counterfactual sets. Data is not redistributed here. Follow each dataset's license.
 
 ## Reproduce
 
@@ -54,39 +44,45 @@ Python ≥ 3.11.
 
 ```bash
 pip install -r requirements.txt
-bash scripts/run_all.sh        # downloads data and weights, trains everything, writes results/ and figures/
+bash scripts/reproduce.sh               # data, baselines, 10 monitor runs, analyses, figure
+ABLATIONS=1 bash scripts/reproduce.sh   # also the encoder and tuning ablations
 ```
 
-Or step by step:
+Each monitor run takes 16–53 minutes on 16 CPU cores. All other steps run on a laptop in a few minutes. To regenerate only the analyses and Fig. 2 from the saved predictions in `results/runs/`, run steps 1 and 6 of `scripts/reproduce.sh`.
 
-```bash
-python scripts/download.py                         # data -> data/raw, weights -> models/
-python -P src/prep_data.py                         # data/processed/*.jsonl
-python -P src/baselines.py                         # results/baselines.json
-PYTHONPATH=src python -P src/train_nn.py --name tiny_full --model tinybert --tune full \
-    --maxlen 256 --max_chunks 4 --pool mean --epochs 4 --bs 16
-python -P src/bootstrap.py && python -P src/make_figures.py
-```
+## Where each result comes from
 
-Every CPU configuration above trains in under an hour (16-core node). Full DistilBERT at 512 tokens needs a GPU. Runs write `results/runs/<name>.json` (metrics, learning curve) and `<name>.preds.json` (per-trajectory scores).
+| Report item | Script | Output |
+|---|---|---|
+| Table 1, success-reply shares, length ratio | `analysis_shortcuts.py` | `results/shortcut_tests.json` (A) |
+| Tool-reply counts, count baseline | `analysis_proxy.py` | `results/proxy_analysis.json` (A, B) |
+| Table 2, unseen frameworks (baselines) | `baselines.py` | `results/baselines.json` |
+| Table 2, neural rows, R-Judge CIs and calibrated F1 | `final_eval.py` | `results/final_eval.json` |
+| Within-count AUROC, attack types, CV regression | `analysis_proxy.py` | `results/proxy_analysis.json` (B) |
+| Appended tool reply (Fig. 2b, TF-IDF comparison) | `analysis_proxy.py`, `analysis_shortcuts.py` | `proxy_analysis.json` (C), `shortcut_tests.json` (D) |
+| Claw head vs tail with TF-IDF | `trunc_test.py` | `results/trunc_test.json` |
+| Qualitative examples | `final_eval.py` | `results/final_eval.json` (`examples`) |
+| Fig. 2 | `make_figures.py` | `figures/fig_stub.pdf` |
+| R-Judge overlap check | `prep_new.py` | `results/prep_new_stats.json` |
+
+Each run writes `results/runs/<name>.json` (arguments, learning curve, metrics) and `<name>.preds.json` (per-trajectory scores). `fin_*` are the final runs, `ctl_*` rescore their checkpoints on the appended-reply sets, and `cpu_*`/`gpu_*` are the encoder and tuning ablations.
 
 ## Layout
 
 ```
 src/
-  prep_data.py        deduplicate, split, unify formats
-  common.py           data loading, metrics, threshold selection
-  baselines.py        length / keyword / TF-IDF baselines
-  train_nn.py         chunk-and-pool monitor (all encoders, tuning modes, pooling)
-  baselines_mix.py    TF-IDF with half of an unseen set added to training
-  trunc_test.py       head-vs-tail truncation diagnostic
-  bootstrap.py        95% confidence intervals
-  make_figures.py     figures from saved results
-scripts/              download.py, run_all.sh
-results/              metrics, predictions, confidence intervals for every run
-figures/              result figures (PDF)
+  common.py              data loading, metrics
+  prep_data.py           AgentDoG and ATBench sets
+  prep_new.py            R-Judge and counterfactual sets
+  baselines.py           length, keyword and TF-IDF baselines
+  train_nn.py            chunk-and-pool monitor
+  trunc_test.py          head vs tail truncation diagnostic
+  analysis_shortcuts.py  dataset cues, R-Judge baselines, TF-IDF under appended replies
+  analysis_proxy.py      tool-reply count proxy and appended-reply control
+  final_eval.py          seed aggregation, R-Judge evaluation, qualitative examples
+  make_figures.py        Fig. 2
+scripts/                 download.py, reproduce.sh
+results/                 metrics and per-trajectory predictions for every reported run
+figures/                 Fig. 2
+paper/                   final report
 ```
-
-## Limitations
-
-The unseen benchmarks differ from the training data in framework, tool formats and length at once, so we cannot attribute the drop to a single cause. The truncation diagnostic isolates one factor. Single seed per configuration. Results should not be read as a claim about larger or LLM-based monitors.

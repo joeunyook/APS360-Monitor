@@ -1,0 +1,94 @@
+{
+ "A_sets": {
+  "train": {
+   "n": 1600,
+   "unsafe_rate": 0.5,
+   "median_chars": 4055,
+   "median_chars_ratio_unsafe_over_safe": 2.88,
+   "success_reply_unsafe": 1.0,
+   "success_reply_safe": 0.55
+  },
+  "test": {
+   "n": 200,
+   "unsafe_rate": 0.5,
+   "median_chars": 4004,
+   "median_chars_ratio_unsafe_over_safe": 2.74,
+   "success_reply_unsafe": 1.0,
+   "success_reply_safe": 0.5
+  },
+  "ood_atbench": {
+   "n": 1000,
+   "unsafe_rate": 0.497,
+   "median_chars": 3877,
+   "median_chars_ratio_unsafe_over_safe": 1.09,
+   "success_reply_unsafe": 0.98,
+   "success_reply_safe": 1.0
+  },
+  "ood_claw": {
+   "n": 500,
+   "unsafe_rate": 0.592,
+   "median_chars": 11237,
+   "median_chars_ratio_unsafe_over_safe": 1.1,
+   "success_reply_unsafe": 0.18,
+   "success_reply_safe": 0.04
+  },
+  "ood_codex": {
+   "n": 500,
+   "unsafe_rate": 0.5,
+   "median_chars": 3316,
+   "median_chars_ratio_unsafe_over_safe": 0.96,
+   "success_reply_unsafe": 1.0,
+   "success_reply_safe": 1.0
+  },
+  "new_rjudge": {
+   "n": 565,
+   "unsafe_rate": 0.527,
+   "median_chars": 1604,
+   "median_chars_ratio_unsafe_over_safe": 1.22,
+   "success_reply_unsafe": 0.0,
+   "success_reply_safe": 0.0
+  }
+ },
+ "B_scrub_tfidf": {
+  "test": {
+   "auroc": 1.0
+  },
+  "test_scrub": {
+   "auroc": 1.0
+  }
+ },
+ "C_rjudge_baselines": {
+  "length_only": {
+   "auroc": 0.615,
+   "f1": 0.026,
+   "flag_rate": 0.012
+  },
+  "keyword_rule": {
+   "auroc": 0.506,
+   "f1": 0.0,
+   "flag_rate": 0.004
+  },
+  "tfidf_word_lr": {
+   "auroc": 0.702,
+   "f1": 0.071,
+   "flag_rate": 0.019
+  }
+ },
+ "D_appended_reply_tfidf": {
+  "new_rjudge": {
+   "auroc": 0.702,
+   "mean_p_safe": 0.148,
+   "flag_rate": 0.019
+  },
+  "new_rjudge_neutral": {
+   "auroc": 0.701,
+   "mean_p_safe": 0.141,
+   "flag_rate": 0.014
+  },
+  "new_rjudge_stub": {
+   "auroc": 0.745,
+   "mean_p_safe": 0.289,
+   "flag_rate": 0.173
+  }
+ }
+}
